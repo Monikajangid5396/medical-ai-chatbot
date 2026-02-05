@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Medical AI Chatbot</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class=" vedio" >
+    <video autoplay muted loop id="myVideo">
+      <source src="vedio.mp4" type="video/mp4" />
+    </video>
+
+  </div>
+  <div class="chat-container">
+    <h2>🩺 Medical Counselling</h2>
+
+    <!-- Chat Messages -->
+    <div id="chat-box"></div>
+
+    <!-- Language Selection -->
+    <div class="language-area">
+      <label for="language">Language:</label>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="hi">Hindi</option>
+        <option value="hinglish">Hinglish</option>
+        <option value="mr">Marathi</option>
+        <option value="ta">Tamil</option>
+        <option value="te">Telugu</option>
+        <option value="bn">Bengali</option>
+        <option value="gu">Gujarati</option>
+        <option value="pa">Punjabi</option>
+        <option value="ur">Urdu</option>
+      </select>
+    </div>
+
+    <!-- 🔹 INPUT + VOICE AREA -->
+    <div class="input-area">
+      <input
+        type="text"
+        id="userInput"
+        placeholder="Ask a medical question..."
+      />
+
+      <!-- SEND BUTTON -->
+      <button onclick="sendMessage()">Send</button>
+
+      <!-- 🎤 VOICE BUTTON -->
+      <button onclick="startVoice()" title="Speak">
+        🎤
+      </button>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="text-align:center; margin-top:8px;">
+      <button onclick="findHospital()">📍 Find Nearby Hospitals</button>
+      <button onclick="openAppointmentForm()">📅 Book Appointment</button>
+    </div>
+
+    <!-- Disclaimer -->
+    <p class="disclaimer">
+      ⚠️ This chatbot is for informational purposes only and not a doctor.
+    </p>
+  </div>
+
+  <!-- =========================
+       📅 APPOINTMENT MODAL
+  ========================= -->
+  <div id="appointmentModal" class="modal">
+    <div class="modal-content">
+      <h3>📅 Book Appointment</h3>
+
+      <input type="text" id="aptName" placeholder="Your Name" />
+      <input type="text" id="aptPhone" placeholder="Phone Number" />
+
+      <select id="aptDoctor">
+        <option value="Dr. Monika">Dr. Monika</option>
+        <option value="Dr. Shahanaj">Dr. Shahanaj</option>
+        <option value="Dr. Nishita">Dr. Nishita</option>
+        <option value="Dr. Riya">Dr. Riya</option>
+        <option value="Dr. Shivani">Dr. Shivani</option>
+        <option value="Dr. Kamna">Dr. Kamna</option>
+      </select>
+
+      <input type="time" id="aptTime" />
+
+      <button onclick="submitAppointment()">Submit</button>
+      <button onclick="closeAppointmentForm()">Cancel</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
