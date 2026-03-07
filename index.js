@@ -11,37 +11,29 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Fix __dirname for ES modules
+// __dirname fix for ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-/* =========================
-   📁 STATIC FRONTEND
-========================= */
-
+// ===== STATIC FRONTEND =====
 const publicPath = path.join(__dirname, "public");
+
+// Serve static files
 app.use(express.static(publicPath));
 
-// Root route (important)
+// Root -> index.html
 app.get("/", (req, res) => {
   res.sendFile(path.join(publicPath, "index.html"));
 });
 
-/* =========================
-   🧪 HEALTH CHECK
-========================= */
-
+// ===== HEALTH CHECK =====
 app.get("/health", (req, res) => {
-  res.json({ status: "Medical chatbot backend running 🚀" });
+  res.json({ status: "Backend running 🚀" });
 });
 
-/* =========================
-   📩 FAST2SMS FUNCTION
-========================= */
-
+// ===== FAST2SMS =====
 async function sendSMS(phone, message) {
   try {
-
     const response = await fetch("https://www.fast2sms.com/dev/bulkV2", {
       method: "POST",
       headers: {
@@ -50,23 +42,19 @@ async function sendSMS(phone, message) {
       },
       body: JSON.stringify({
         route: "q",
-        message: message,
+        message,
         numbers: phone
       })
     });
 
     const data = await response.json();
-    console.log("📩 SMS Response:", data);
-
+    console.log("SMS:", data);
   } catch (err) {
-    console.error("❌ SMS Error:", err);
+    console.error("SMS error:", err);
   }
 }
 
-/* =========================
-   🚨 EMERGENCY KEYWORDS
-========================= */
-
+// ===== EMERGENCY WORDS =====
 const emergencyKeywords = [
   "chest pain",
   "difficulty breathing",
@@ -75,49 +63,30 @@ const emergencyKeywords = [
   "bleeding",
   "unconscious",
   "severe pain",
-  "saans",
-  "सांस लेने में दिक्कत",
-  "बेहोशी",
   "emergency"
 ];
 
-/* =========================
-   💬 CHAT API
-========================= */
-
+// ===== CHAT API =====
 app.post("/api/chat", async (req, res) => {
-
   try {
-
-    const { message, lang } = req.body;
+    const { message } = req.body;
 
     if (!message) {
-      return res.status(400).json({
-        error: "Message is required"
-      });
+      return res.status(400).json({ error: "Message required" });
     }
 
-    // Emergency detection
-    const isEmergency = emergencyKeywords.some(keyword =>
-      message.toLowerCase().includes(keyword.toLowerCase())
+    const isEmergency = emergencyKeywords.some(k =>
+      message.toLowerCase().includes(k)
     );
 
     if (isEmergency) {
-
-      const warnings = {
-        en: "🚨 This may be a medical emergency. Please contact a doctor immediately.",
-        hi: "🚨 यह मेडिकल इमरजेंसी हो सकती है। कृपया तुरंत डॉक्टर से संपर्क करें।",
-        hinglish: "🚨 Ye medical emergency ho sakti hai. Turant doctor se contact karein."
-      };
-
       return res.json({
-        reply: warnings[lang] || warnings.en,
+        reply:
+          "🚨 This may be a medical emergency. Please contact a doctor immediately.",
         emergency: true
       });
-
     }
 
-    // AI response
     const aiResponse = await fetch(
       "https://router.huggingface.co/v1/chat/completions",
       {
@@ -132,12 +101,9 @@ app.post("/api/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a medical assistant. Provide safe medical information and advise consulting a doctor."
+                "You are a medical assistant. Give safe advice and suggest consulting a doctor."
             },
-            {
-              role: "user",
-              content: message
-            }
+            { role: "user", content: message }
           ]
         })
       }
@@ -147,82 +113,46 @@ app.post("/api/chat", async (req, res) => {
 
     const reply =
       data?.choices?.[0]?.message?.content ||
-      "⚠️ AI response unavailable.";
+      "AI response unavailable.";
 
-    res.json({
-      reply,
-      emergency: false
-    });
+    res.json({ reply });
 
   } catch (error) {
-
-    console.error("❌ Chat Error:", error);
-
-    res.status(500).json({
-      error: "Server error while processing chat"
-    });
-
+    console.error("Chat error:", error);
+    res.status(500).json({ error: "Server error" });
   }
-
 });
 
-/* =========================
-   📅 APPOINTMENT API
-========================= */
-
+// ===== APPOINTMENT API =====
 app.post("/api/appointment", async (req, res) => {
-
   try {
-
     const { name, phone, doctor, time } = req.body;
 
     if (!name || !phone || !time) {
       return res.status(400).json({
-        message: "All appointment fields are required"
+        message: "All appointment fields required"
       });
     }
 
-    console.log("📅 Appointment:", { name, phone, doctor, time });
-
-    const smsText =
+    const sms =
       `Hello ${name}\n` +
-      `Your appointment is confirmed.\n` +
       `Doctor: ${doctor}\n` +
-      `Time: ${time}\n\n` +
-      `Medical AI Chatbot`;
+      `Time: ${time}\n` +
+      `Appointment confirmed`;
 
-    await sendSMS(phone, smsText);
+    await sendSMS(phone, sms);
 
-    res.json({
-      message: `✅ Appointment booked & SMS sent to ${phone}`
-    });
+    res.json({ message: "Appointment booked successfully" });
 
-  } catch (error) {
-
-    console.error("❌ Appointment Error:", error);
-
-    res.status(500).json({
-      message: "Appointment booking failed"
-    });
-
+  } catch (err) {
+    console.error("Appointment error:", err);
+    res.status(500).json({ message: "Appointment failed" });
   }
-
 });
 
-/* =========================
-   🌐 FRONTEND FALLBACK
-========================= */
-
-app.get("*", (req, res) => {
-  res.sendFile(path.join(publicPath, "index.html"));
-});
-
-/* =========================
-   🚀 SERVER START
-========================= */
-
+// ===== SERVER START =====
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
