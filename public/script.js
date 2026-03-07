@@ -1,5 +1,7 @@
 const chatBox = document.getElementById("chat-box");
-const API_BASE = "http://127.0.0.1:5000";
+
+// ✅ Use same backend when deployed on Render
+const API_BASE = window.location.origin;
 
 /* =========================
    ADD MESSAGE TO CHAT
@@ -49,6 +51,7 @@ function emergencyHelpline(lang) {
    📍 FIND NEARBY HOSPITALS
 ========================= */
 function findHospital() {
+
   if (!navigator.geolocation) {
     alert("❌ Location not supported");
     return;
@@ -56,9 +59,14 @@ function findHospital() {
 
   navigator.geolocation.getCurrentPosition(
     (position) => {
+
       const { latitude, longitude } = position.coords;
-      const url = `https://www.google.com/maps/search/hospitals/@${latitude},${longitude},15z`;
+
+      const url =
+        `https://www.google.com/maps/search/hospitals/@${latitude},${longitude},15z`;
+
       window.open(url, "_blank");
+
     },
     () => alert("⚠️ Please allow location access")
   );
@@ -68,6 +76,7 @@ function findHospital() {
    🔊 TEXT → SPEECH
 ========================= */
 function speak(text, lang) {
+
   const msg = new SpeechSynthesisUtterance(text);
 
   const voiceMap = {
@@ -108,6 +117,7 @@ function closeAppointmentForm() {
    📅 SUBMIT APPOINTMENT
 ========================= */
 async function submitAppointment() {
+
   const name = document.getElementById("aptName").value.trim();
   const phone = document.getElementById("aptPhone").value.trim();
   const doctor = document.getElementById("aptDoctor").value;
@@ -119,10 +129,19 @@ async function submitAppointment() {
   }
 
   try {
-    const response = await fetch(`${API_BASE}/appointment`, {
+
+    const response = await fetch(`${API_BASE}/api/appointment`, {
+
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, phone, doctor, time })
+
+      body: JSON.stringify({
+        name,
+        phone,
+        doctor,
+        time
+      })
+
     });
 
     const data = await response.json();
@@ -133,11 +152,14 @@ async function submitAppointment() {
     }
 
     alert("✅ " + data.message);
+
     closeAppointmentForm();
 
   } catch (error) {
+
     console.error(error);
     alert("❌ Server not responding (appointment)");
+
   }
 }
 
@@ -145,6 +167,7 @@ async function submitAppointment() {
    SEND MESSAGE
 ========================= */
 async function sendMessage() {
+
   const input = document.getElementById("userInput");
   const message = input.value.trim();
   const lang = document.getElementById("language").value;
@@ -160,40 +183,67 @@ async function sendMessage() {
   chatBox.appendChild(typingDiv);
 
   try {
-    const response = await fetch(`${API_BASE}/chat`, {
+
+    const response = await fetch(`${API_BASE}/api/chat`, {
+
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, lang })
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        message,
+        lang
+      })
+
     });
 
     const data = await response.json();
+
     chatBox.removeChild(typingDiv);
 
     if (data.emergency) {
+
       addMessage(data.reply, "bot emergency");
+
       speak(data.reply, lang);
+
       emergencyHelpline(lang);
+
       setTimeout(openAppointmentForm, 800);
+
     } else {
+
       addMessage(data.reply, "bot");
+
       speak(data.reply, lang);
+
     }
 
   } catch (error) {
+
     chatBox.removeChild(typingDiv);
+
     addMessage("❌ Error connecting to server", "bot");
+
   }
 }
 
 /* =========================
    🎤 VOICE RECOGNITION
 ========================= */
+
 let recognition;
 
 function startVoice() {
+
   if (!("webkitSpeechRecognition" in window)) {
+
     alert("❌ Voice recognition not supported in this browser");
+
     return;
+
   }
 
   recognition = new webkitSpeechRecognition();
@@ -201,6 +251,7 @@ function startVoice() {
   const lang = document.getElementById("language").value;
 
   const langMap = {
+
     en: "en-IN",
     hi: "hi-IN",
     hinglish: "hi-IN",
@@ -211,9 +262,11 @@ function startVoice() {
     gu: "gu-IN",
     pa: "pa-IN",
     ur: "ur-PK"
+
   };
 
   recognition.lang = langMap[lang] || "en-IN";
+
   recognition.continuous = false;
   recognition.interimResults = false;
 
@@ -222,17 +275,23 @@ function startVoice() {
   };
 
   recognition.onresult = (event) => {
+
     const speechText = event.results[0][0].transcript;
+
     document.getElementById("userInput").value = speechText;
 
-    // 🔥 AUTO SEND AFTER VOICE
     sendMessage();
+
   };
 
   recognition.onerror = (event) => {
+
     console.error("Voice error:", event.error);
+
     alert("❌ Voice recognition error");
+
   };
 
   recognition.start();
+
 }
