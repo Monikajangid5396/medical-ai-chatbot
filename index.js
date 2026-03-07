@@ -11,7 +11,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Fix __dirname for ES Modules
+// Fix __dirname for ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -19,18 +19,20 @@ const __dirname = path.dirname(__filename);
    🌐 SERVE FRONTEND
 ========================= */
 
+// Serve static files from public
 app.use(express.static(path.join(__dirname, "public")));
 
+// Root route -> open UI
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 /* =========================
-   🧪 HEALTH CHECK ROUTE
+   🧪 HEALTH CHECK
 ========================= */
 
 app.get("/health", (req, res) => {
-  res.json({ status: "Backend running 🚀" });
+  res.json({ status: "Medical chatbot backend running 🚀" });
 });
 
 /* =========================
@@ -81,7 +83,7 @@ const emergencyKeywords = [
    💬 CHAT ROUTE
 ========================= */
 
-app.post("/chat", async (req, res) => {
+app.post("/api/chat", async (req, res) => {
   try {
     const { message, lang } = req.body;
 
@@ -109,10 +111,6 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    /* =========================
-       🤖 AI RESPONSE
-    ========================= */
-
     const aiResponse = await fetch(
       "https://router.huggingface.co/v1/chat/completions",
       {
@@ -127,7 +125,7 @@ app.post("/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a helpful medical assistant. Give safe educational answers and always suggest consulting a doctor."
+                "You are a helpful medical assistant. Give safe medical information and always suggest consulting a doctor."
             },
             {
               role: "user",
@@ -142,9 +140,9 @@ app.post("/chat", async (req, res) => {
 
     const reply =
       data?.choices?.[0]?.message?.content ||
-      "⚠️ Sorry, AI response unavailable.";
+      "⚠️ AI response unavailable.";
 
-    return res.json({
+    res.json({
       reply,
       emergency: false
     });
@@ -162,7 +160,7 @@ app.post("/chat", async (req, res) => {
    📅 APPOINTMENT ROUTE
 ========================= */
 
-app.post("/appointment", async (req, res) => {
+app.post("/api/appointment", async (req, res) => {
   try {
     const { name, phone, doctor, time } = req.body;
 
@@ -172,12 +170,7 @@ app.post("/appointment", async (req, res) => {
       });
     }
 
-    console.log("📅 New Appointment:", {
-      name,
-      phone,
-      doctor,
-      time
-    });
+    console.log("📅 Appointment:", { name, phone, doctor, time });
 
     const smsText =
       `Hello ${name}\n` +
@@ -188,7 +181,7 @@ app.post("/appointment", async (req, res) => {
 
     await sendSMS(phone, smsText);
 
-    return res.json({
+    res.json({
       message: `✅ Appointment booked & SMS sent to ${phone}`
     });
 
