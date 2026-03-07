@@ -16,16 +16,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /* =========================
-   🌐 SERVE FRONTEND
+   📁 STATIC FRONTEND
 ========================= */
 
-// Serve static files from public
-app.use(express.static(path.join(__dirname, "public")));
-
-// Root route -> open UI
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
+const publicPath = path.join(__dirname, "public");
+app.use(express.static(publicPath));
 
 /* =========================
    🧪 HEALTH CHECK
@@ -56,6 +51,7 @@ async function sendSMS(phone, message) {
 
     const data = await response.json();
     console.log("📩 SMS Response:", data);
+
   } catch (err) {
     console.error("❌ SMS Error:", err);
   }
@@ -80,11 +76,12 @@ const emergencyKeywords = [
 ];
 
 /* =========================
-   💬 CHAT ROUTE
+   💬 CHAT API
 ========================= */
 
 app.post("/api/chat", async (req, res) => {
   try {
+
     const { message, lang } = req.body;
 
     if (!message) {
@@ -99,6 +96,7 @@ app.post("/api/chat", async (req, res) => {
     );
 
     if (isEmergency) {
+
       const warnings = {
         en: "🚨 This may be a medical emergency. Please contact a doctor immediately.",
         hi: "🚨 यह मेडिकल इमरजेंसी हो सकती है। कृपया तुरंत डॉक्टर से संपर्क करें।",
@@ -111,6 +109,7 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    // AI response
     const aiResponse = await fetch(
       "https://router.huggingface.co/v1/chat/completions",
       {
@@ -125,7 +124,7 @@ app.post("/api/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a helpful medical assistant. Give safe medical information and always suggest consulting a doctor."
+                "You are a medical assistant. Provide safe educational answers and always advise consulting a doctor."
             },
             {
               role: "user",
@@ -148,20 +147,23 @@ app.post("/api/chat", async (req, res) => {
     });
 
   } catch (error) {
+
     console.error("❌ Chat Error:", error);
 
     res.status(500).json({
       error: "Server error while processing chat"
     });
+
   }
 });
 
 /* =========================
-   📅 APPOINTMENT ROUTE
+   📅 APPOINTMENT API
 ========================= */
 
 app.post("/api/appointment", async (req, res) => {
   try {
+
     const { name, phone, doctor, time } = req.body;
 
     if (!name || !phone || !time) {
@@ -186,12 +188,22 @@ app.post("/api/appointment", async (req, res) => {
     });
 
   } catch (error) {
+
     console.error("❌ Appointment Error:", error);
 
     res.status(500).json({
       message: "Appointment booking failed"
     });
+
   }
+});
+
+/* =========================
+   🌐 FRONTEND FALLBACK
+========================= */
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(publicPath, "index.html"));
 });
 
 /* =========================
