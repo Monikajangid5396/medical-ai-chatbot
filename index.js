@@ -22,6 +22,11 @@ const __dirname = path.dirname(__filename);
 const publicPath = path.join(__dirname, "public");
 app.use(express.static(publicPath));
 
+// Root route (important)
+app.get("/", (req, res) => {
+  res.sendFile(path.join(publicPath, "index.html"));
+});
+
 /* =========================
    🧪 HEALTH CHECK
 ========================= */
@@ -36,6 +41,7 @@ app.get("/health", (req, res) => {
 
 async function sendSMS(phone, message) {
   try {
+
     const response = await fetch("https://www.fast2sms.com/dev/bulkV2", {
       method: "POST",
       headers: {
@@ -80,6 +86,7 @@ const emergencyKeywords = [
 ========================= */
 
 app.post("/api/chat", async (req, res) => {
+
   try {
 
     const { message, lang } = req.body;
@@ -107,6 +114,7 @@ app.post("/api/chat", async (req, res) => {
         reply: warnings[lang] || warnings.en,
         emergency: true
       });
+
     }
 
     // AI response
@@ -124,7 +132,7 @@ app.post("/api/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a medical assistant. Provide safe educational answers and always advise consulting a doctor."
+                "You are a medical assistant. Provide safe medical information and advise consulting a doctor."
             },
             {
               role: "user",
@@ -155,6 +163,7 @@ app.post("/api/chat", async (req, res) => {
     });
 
   }
+
 });
 
 /* =========================
@@ -162,6 +171,7 @@ app.post("/api/chat", async (req, res) => {
 ========================= */
 
 app.post("/api/appointment", async (req, res) => {
+
   try {
 
     const { name, phone, doctor, time } = req.body;
@@ -196,6 +206,7 @@ app.post("/api/appointment", async (req, res) => {
     });
 
   }
+
 });
 
 /* =========================

@@ -4,23 +4,36 @@
   "description": "AI Medical Chatbot with emergency detection, appointment booking and SMS alerts",
   "main": "index.js",
   "type": "module",
+
   "scripts": {
     "start": "node index.js",
-    "dev": "node index.js"
+    "dev": "nodemon index.js"
   },
+
   "keywords": [
     "ai",
-    "medical-chatbot",
+    "medical",
+    "chatbot",
     "healthcare",
     "nodejs",
     "express"
   ],
+
   "author": "Monika Jangid",
   "license": "ISC",
+
+  "engines": {
+    "node": ">=18"
+  },
+
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "node-fetch": "^3.3.2"
+  },
+
+  "devDependencies": {
+    "nodemon": "^3.1.0"
   }
 }
