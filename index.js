@@ -11,13 +11,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Fix for __dirname in ES modules
+// Fix __dirname for ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /* =========================
    🌐 SERVE FRONTEND
 ========================= */
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/", (req, res) => {
@@ -25,8 +26,17 @@ app.get("/", (req, res) => {
 });
 
 /* =========================
+   🧪 HEALTH CHECK ROUTE
+========================= */
+
+app.get("/health", (req, res) => {
+  res.json({ status: "Backend running 🚀" });
+});
+
+/* =========================
    📩 FAST2SMS FUNCTION
 ========================= */
+
 async function sendSMS(phone, message) {
   try {
     const response = await fetch("https://www.fast2sms.com/dev/bulkV2", {
@@ -52,6 +62,7 @@ async function sendSMS(phone, message) {
 /* =========================
    🚨 EMERGENCY KEYWORDS
 ========================= */
+
 const emergencyKeywords = [
   "chest pain",
   "difficulty breathing",
@@ -69,17 +80,20 @@ const emergencyKeywords = [
 /* =========================
    💬 CHAT ROUTE
 ========================= */
+
 app.post("/chat", async (req, res) => {
   try {
     const { message, lang } = req.body;
 
     if (!message) {
-      return res.status(400).json({ error: "Message missing" });
+      return res.status(400).json({
+        error: "Message is required"
+      });
     }
 
-    // 🚨 Emergency detection
-    const isEmergency = emergencyKeywords.some(k =>
-      message.toLowerCase().includes(k.toLowerCase())
+    // Emergency detection
+    const isEmergency = emergencyKeywords.some(keyword =>
+      message.toLowerCase().includes(keyword.toLowerCase())
     );
 
     if (isEmergency) {
@@ -99,7 +113,7 @@ app.post("/chat", async (req, res) => {
        🤖 AI RESPONSE
     ========================= */
 
-    const response = await fetch(
+    const aiResponse = await fetch(
       "https://router.huggingface.co/v1/chat/completions",
       {
         method: "POST",
@@ -113,32 +127,41 @@ app.post("/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a medical assistant. Provide safe medical advice and include a disclaimer."
+                "You are a helpful medical assistant. Give safe educational answers and always suggest consulting a doctor."
             },
-            { role: "user", content: message }
+            {
+              role: "user",
+              content: message
+            }
           ]
         })
       }
     );
 
-    const data = await response.json();
+    const data = await aiResponse.json();
+
+    const reply =
+      data?.choices?.[0]?.message?.content ||
+      "⚠️ Sorry, AI response unavailable.";
 
     return res.json({
-      reply:
-        data?.choices?.[0]?.message?.content ||
-        "⚠️ AI response unavailable",
+      reply,
       emergency: false
     });
 
   } catch (error) {
-    console.error("Chat Error:", error);
-    res.status(500).json({ error: "Backend error" });
+    console.error("❌ Chat Error:", error);
+
+    res.status(500).json({
+      error: "Server error while processing chat"
+    });
   }
 });
 
 /* =========================
    📅 APPOINTMENT ROUTE
 ========================= */
+
 app.post("/appointment", async (req, res) => {
   try {
     const { name, phone, doctor, time } = req.body;
@@ -149,7 +172,12 @@ app.post("/appointment", async (req, res) => {
       });
     }
 
-    console.log("📅 NEW APPOINTMENT:", { name, phone, doctor, time });
+    console.log("📅 New Appointment:", {
+      name,
+      phone,
+      doctor,
+      time
+    });
 
     const smsText =
       `Hello ${name}\n` +
@@ -165,9 +193,10 @@ app.post("/appointment", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Appointment Error:", error);
+    console.error("❌ Appointment Error:", error);
+
     res.status(500).json({
-      message: "❌ Appointment booking failed"
+      message: "Appointment booking failed"
     });
   }
 });
