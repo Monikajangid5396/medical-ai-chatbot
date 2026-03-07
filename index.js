@@ -2,12 +2,27 @@ import express from "express";
 import fetch from "node-fetch";
 import cors from "cors";
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Fix for __dirname in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+/* =========================
+   🌐 SERVE FRONTEND
+========================= */
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
 
 /* =========================
    📩 FAST2SMS FUNCTION
@@ -52,13 +67,6 @@ const emergencyKeywords = [
 ];
 
 /* =========================
-   🧪 TEST ROUTE
-========================= */
-app.get("/", (req, res) => {
-  res.send("✅ Medical Chatbot Backend is running");
-});
-
-/* =========================
    💬 CHAT ROUTE
 ========================= */
 app.post("/chat", async (req, res) => {
@@ -87,7 +95,10 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    // 🤖 AI RESPONSE
+    /* =========================
+       🤖 AI RESPONSE
+    ========================= */
+
     const response = await fetch(
       "https://router.huggingface.co/v1/chat/completions",
       {
@@ -102,7 +113,7 @@ app.post("/chat", async (req, res) => {
             {
               role: "system",
               content:
-                "You are a medical assistant. Give safe, educational answers with a disclaimer."
+                "You are a medical assistant. Provide safe medical advice and include a disclaimer."
             },
             { role: "user", content: message }
           ]
@@ -113,7 +124,9 @@ app.post("/chat", async (req, res) => {
     const data = await response.json();
 
     return res.json({
-      reply: data.choices[0].message.content,
+      reply:
+        data?.choices?.[0]?.message?.content ||
+        "⚠️ AI response unavailable",
       emergency: false
     });
 
@@ -124,7 +137,7 @@ app.post("/chat", async (req, res) => {
 });
 
 /* =========================
-   📅 APPOINTMENT ROUTE + SMS
+   📅 APPOINTMENT ROUTE
 ========================= */
 app.post("/appointment", async (req, res) => {
   try {
@@ -136,18 +149,15 @@ app.post("/appointment", async (req, res) => {
       });
     }
 
-    console.log("📅 NEW APPOINTMENT");
-    console.log({ name, phone, doctor, time });
+    console.log("📅 NEW APPOINTMENT:", { name, phone, doctor, time });
 
-    // 📩 SMS TEXT
     const smsText =
-      `Hello ${name},\n` +
+      `Hello ${name}\n` +
       `Your appointment is confirmed.\n` +
       `Doctor: ${doctor}\n` +
       `Time: ${time}\n\n` +
       `Medical AI Chatbot`;
 
-    // 📤 SEND SMS
     await sendSMS(phone, smsText);
 
     return res.json({
@@ -165,7 +175,9 @@ app.post("/appointment", async (req, res) => {
 /* =========================
    🚀 SERVER START
 ========================= */
-const PORT = 5000;
+
+const PORT = process.env.PORT || 5000;
+
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });
